@@ -6,7 +6,6 @@ on:
       - alpha37-windows-candidate
     paths:
       - Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,7 +23,7 @@ jobs:
         run: |
           $archive = Join-Path $env:GITHUB_WORKSPACE 'Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip'
           if (-not (Test-Path $archive)) {
-            throw 'Upload Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip to the alpha37-windows-candidate branch first.'
+            throw 'Upload Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip to this branch first.'
           }
           $sourceRoot = Join-Path $env:RUNNER_TEMP 'nova-alpha37-source'
           if (Test-Path $sourceRoot) { Remove-Item $sourceRoot -Recurse -Force }
@@ -53,7 +52,7 @@ jobs:
         with:
           name: nova-alpha37-windows-x64-installer-candidate
           path: |
-            ${{ env.NOVA_PROJECT_DIR }}\release\*Setup.exe
-            ${{ env.NOVA_PROJECT_DIR }}\release\build-manifest.json
+            ${{ runner.temp }}\nova-alpha37-source\Nova-Integrated-Alpha37-Ecosystem-WebCreator\release\*Setup.exe
+            ${{ runner.temp }}\nova-alpha37-source\Nova-Integrated-Alpha37-Ecosystem-WebCreator\release\build-manifest.json
           if-no-files-found: error
           retention-days: 30
