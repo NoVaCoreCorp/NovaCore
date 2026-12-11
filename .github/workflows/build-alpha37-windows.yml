@@ -1,0 +1,59 @@
+name: Build Nova Alpha.37 Windows installer
+
+on:
+  push:
+    branches:
+      - alpha37-windows-candidate
+    paths:
+      - Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out installer workflow
+        uses: actions/checkout@v4
+
+      - name: Verify and extract consolidated source archive
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip'
+          if (-not (Test-Path $archive)) {
+            throw 'Upload Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip to the alpha37-windows-candidate branch first.'
+          }
+          $sourceRoot = Join-Path $env:RUNNER_TEMP 'nova-alpha37-source'
+          if (Test-Path $sourceRoot) { Remove-Item $sourceRoot -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $sourceRoot | Out-Null
+          Expand-Archive -LiteralPath $archive -DestinationPath $sourceRoot -Force
+          $project = Join-Path $sourceRoot 'Nova-Integrated-Alpha37-Ecosystem-WebCreator'
+          if (-not (Test-Path (Join-Path $project 'package.json'))) {
+            throw 'Expected Alpha.37 package.json was not found inside the uploaded archive.'
+          }
+          "NOVA_PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+
+      - name: Install, test, build and package Windows x64 installer
+        shell: pwsh
+        run: |
+          Set-Location $env:NOVA_PROJECT_DIR
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Nova-Installer.ps1 -CleanOutput
+          if ($LASTEXITCODE -ne 0) { throw 'Nova Windows installer build failed.' }
+
+      - name: Publish installer and build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-alpha37-windows-x64-installer-candidate
+          path: |
+            ${{ env.NOVA_PROJECT_DIR }}\release\*Setup.exe
+            ${{ env.NOVA_PROJECT_DIR }}\release\build-manifest.json
+          if-no-files-found: error
+          retention-days: 30
