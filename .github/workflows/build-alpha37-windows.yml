@@ -92,10 +92,10 @@ jobs:
         with:
           name: Nova-AI-Alpha37-Windows-Test-Package
           path: |
-            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\release\\Nova-AI-Alpha37-Windows-Test-Package.zip
-            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\release\\Nova-AI-Alpha37-Windows-Test-Package.zip.sha256
-            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\release\\build-manifest.json
-            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\release\\nova-alpha37-sbom.cdx.json
-            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\security\\NOVA-ALPHA37-SECURITY-REVIEW.md
+            ${{ runner.temp }}/nova-alpha37-source/Nova-Integrated-Alpha37-Ecosystem-WebCreator/release/Nova-AI-Alpha37-Windows-Test-Package.zip
+            ${{ runner.temp }}/nova-alpha37-source/Nova-Integrated-Alpha37-Ecosystem-WebCreator/release/Nova-AI-Alpha37-Windows-Test-Package.zip.sha256
+            ${{ runner.temp }}/nova-alpha37-source/Nova-Integrated-Alpha37-Ecosystem-WebCreator/release/build-manifest.json
+            ${{ runner.temp }}/nova-alpha37-source/Nova-Integrated-Alpha37-Ecosystem-WebCreator/release/nova-alpha37-sbom.cdx.json
+            ${{ runner.temp }}/nova-alpha37-source/Nova-Integrated-Alpha37-Ecosystem-WebCreator/security/NOVA-ALPHA37-SECURITY-REVIEW.md
           if-no-files-found: error
           retention-days: 30
