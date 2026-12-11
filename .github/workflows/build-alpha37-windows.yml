@@ -26,7 +26,7 @@ jobs:
           $archive = Join-Path $env:GITHUB_WORKSPACE 'Nova-Alpha37-Windows-Test-Build-Source-v5.zip'
           $checksumFile = "$archive.sha256"
           if (-not (Test-Path $archive)) {
-            throw 'The Alpha.37 v4 source ZIP is not present on this branch yet.'
+            throw 'The Alpha.37 v5 source ZIP is not present on this branch yet.'
           }
           if (-not (Test-Path $checksumFile)) {
             throw 'The source ZIP SHA-256 sidecar is missing.'
