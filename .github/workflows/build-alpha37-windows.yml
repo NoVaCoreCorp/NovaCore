@@ -6,8 +6,8 @@ on:
     branches:
       - alpha37-windows-candidate
     paths:
-      - Nova-Alpha37-Production-Readiness-Source-Candidate-v4.zip
-      - Nova-Alpha37-Production-Readiness-Source-Candidate-v4.zip.sha256
+      - Nova-Alpha37-Windows-Test-Build-Source-v5.zip
+      - Nova-Alpha37-Windows-Test-Build-Source-v5.zip.sha256
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
       - name: Verify and extract source archive
         shell: pwsh
         run: |
-          $archive = Join-Path $env:GITHUB_WORKSPACE 'Nova-Alpha37-Production-Readiness-Source-Candidate-v4.zip'
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'Nova-Alpha37-Windows-Test-Build-Source-v5.zip'
           $checksumFile = "$archive.sha256"
           if (-not (Test-Path $archive)) {
             throw 'The Alpha.37 v4 source ZIP is not present on this branch yet.'
