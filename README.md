@@ -2,14 +2,15 @@
 
 ## Nova Alpha.37 consolidated Windows test candidate
 
-The source candidate is prepared on branch `alpha37-windows-candidate`.
+The Windows installer workflow is prepared on branch `alpha37-windows-candidate`. The consolidated application source is distributed as a separate ZIP in the ChatGPT conversation and has **not yet been uploaded to this GitHub branch**.
 
 - Candidate: `2.0.0-alpha.37-ecosystem-webcreator`
 - Target: Windows x64 per-user NSIS installer
-- Build workflow: `.github/workflows/windows-release.yml`
-- Clean laptop installation guide: `NOVA-ALPHA37-CLEAN-LAPTOP-INSTALL.md`
-- Build status and known limitations: `NOVA-ALPHA37-CONSOLIDATED-BUILD-STATUS.md`
+- Build workflow: `.github/workflows/build-alpha37-windows.yml`
+- Upload and build instructions: `BUILD-ALPHA37-WINDOWS-INSTALLER.md`
 
-This is a test candidate, not a production/1.0 release. The Windows installer is produced by the Windows GitHub Actions workflow after the test suite and frontend build pass. Ollama and the local model are separate end-user prerequisites.
+**Privacy:** this GitHub repository currently has public visibility. Do not upload the source ZIP until the repository is private, unless making the complete source public is intentional.
 
-See `README-FIRST-ALPHA37.md` for the project overview.
+After `Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip` is added to the root of this branch, GitHub Actions will install the locked dependencies, run the tests, build the frontend and package the Setup.exe. The resulting artifact will be available from the Actions run.
+
+This remains a test candidate, not a production/1.0 release. Ollama and the local model are separate end-user prerequisites. Clean-laptop runtime acceptance, trusted publisher signing, connected-provider acceptance, Android acceptance and independent security review remain separate release gates.
