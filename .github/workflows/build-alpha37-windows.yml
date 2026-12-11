@@ -1,11 +1,13 @@
-name: Build Nova Alpha.37 Windows installer
+name: Build Nova Alpha.37 Windows test package
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - alpha37-windows-candidate
     paths:
-      - Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip
+      - Nova-Alpha37-Production-Readiness-Source-Candidate-v4.zip
+      - Nova-Alpha37-Production-Readiness-Source-Candidate-v4.zip.sha256
 
 permissions:
   contents: read
@@ -13,25 +15,33 @@ permissions:
 jobs:
   build-windows-installer:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
-      - name: Check out installer workflow
+      - name: Check out candidate branch
         uses: actions/checkout@v4
 
-      - name: Verify and extract consolidated source archive
+      - name: Verify and extract source archive
         shell: pwsh
         run: |
-          $archive = Join-Path $env:GITHUB_WORKSPACE 'Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip'
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'Nova-Alpha37-Production-Readiness-Source-Candidate-v4.zip'
+          $checksumFile = "$archive.sha256"
           if (-not (Test-Path $archive)) {
-            throw 'Upload Nova-Alpha37-Consolidated-Windows-Test-Candidate.zip to this branch first.'
+            throw 'The Alpha.37 v4 source ZIP is not present on this branch yet.'
           }
+          if (-not (Test-Path $checksumFile)) {
+            throw 'The source ZIP SHA-256 sidecar is missing.'
+          }
+          $expected = ((Get-Content $checksumFile -Raw).Trim() -split '\\s+')[0].ToUpperInvariant()
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToUpperInvariant()
+          if ($expected -ne $actual) { throw "Source archive SHA-256 mismatch. Expected $expected, got $actual." }
+
           $sourceRoot = Join-Path $env:RUNNER_TEMP 'nova-alpha37-source'
           if (Test-Path $sourceRoot) { Remove-Item $sourceRoot -Recurse -Force }
           New-Item -ItemType Directory -Force -Path $sourceRoot | Out-Null
           Expand-Archive -LiteralPath $archive -DestinationPath $sourceRoot -Force
           $project = Join-Path $sourceRoot 'Nova-Integrated-Alpha37-Ecosystem-WebCreator'
           if (-not (Test-Path (Join-Path $project 'package.json'))) {
-            throw 'Expected Alpha.37 package.json was not found inside the uploaded archive.'
+            throw 'Expected Alpha.37 package.json was not found inside the archive.'
           }
           "NOVA_PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
@@ -39,20 +49,55 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
+          cache: npm
+          cache-dependency-path: Nova-Alpha37-Production-Readiness-Source-Candidate-v4.zip
 
-      - name: Install, test, build and package Windows x64 installer
+      - name: Install exact locked dependencies
         shell: pwsh
         run: |
           Set-Location $env:NOVA_PROJECT_DIR
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Nova-Installer.ps1 -CleanOutput
-          if ($LASTEXITCODE -ne 0) { throw 'Nova Windows installer build failed.' }
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' }
 
-      - name: Publish installer and build evidence
+      - name: Run full tests and internal security review
+        shell: pwsh
+        run: |
+          Set-Location $env:NOVA_PROJECT_DIR
+          npm test
+          if ($LASTEXITCODE -ne 0) { throw 'Automated tests failed.' }
+          npm run security:review
+          if ($LASTEXITCODE -ne 0) { throw 'Static security review failed.' }
+
+      - name: Audit dependencies
+        shell: pwsh
+        run: |
+          Set-Location $env:NOVA_PROJECT_DIR
+          npm audit --audit-level=high
+          if ($LASTEXITCODE -ne 0) { throw 'High/critical dependency audit did not pass.' }
+
+      - name: Build Windows x64 installer
+        shell: pwsh
+        run: |
+          Set-Location $env:NOVA_PROJECT_DIR
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\Build-Nova-Installer.ps1 -CleanOutput
+          if ($LASTEXITCODE -ne 0) { throw 'Windows installer build failed.' }
+
+      - name: Assemble USB test package
+        shell: pwsh
+        run: |
+          Set-Location $env:NOVA_PROJECT_DIR
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\Package-Nova-USB-Test.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'USB test package assembly failed.' }
+
+      - name: Upload complete USB package and evidence
         uses: actions/upload-artifact@v4
         with:
-          name: nova-alpha37-windows-x64-installer-candidate
+          name: Nova-AI-Alpha37-Windows-Test-Package
           path: |
-            ${{ runner.temp }}\nova-alpha37-source\Nova-Integrated-Alpha37-Ecosystem-WebCreator\release\*Setup.exe
-            ${{ runner.temp }}\nova-alpha37-source\Nova-Integrated-Alpha37-Ecosystem-WebCreator\release\build-manifest.json
+            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\release\\Nova-AI-Alpha37-Windows-Test-Package.zip
+            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\release\\Nova-AI-Alpha37-Windows-Test-Package.zip.sha256
+            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\release\\build-manifest.json
+            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\release\\nova-alpha37-sbom.cdx.json
+            ${{ runner.temp }}\\nova-alpha37-source\\Nova-Integrated-Alpha37-Ecosystem-WebCreator\\security\\NOVA-ALPHA37-SECURITY-REVIEW.md
           if-no-files-found: error
           retention-days: 30
