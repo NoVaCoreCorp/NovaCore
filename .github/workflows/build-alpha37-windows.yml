@@ -31,7 +31,7 @@ jobs:
           if (-not (Test-Path $checksumFile)) {
             throw 'The source ZIP SHA-256 sidecar is missing.'
           }
-          $expected = ((Get-Content $checksumFile -Raw).Trim() -split '\\s+')[0].ToUpperInvariant()
+          $expected = ((Get-Content $checksumFile -Raw).Trim() -split '\s+')[0].ToUpperInvariant()
           $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToUpperInvariant()
           if ($expected -ne $actual) { throw "Source archive SHA-256 mismatch. Expected $expected, got $actual." }
 
